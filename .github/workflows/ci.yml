@@ -1,0 +1,20 @@
+name: ci
+on:
+  push: { branches: [main] }
+  pull_request:
+permissions: { contents: read }
+jobs:
+  python:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - id: ver
+        run: echo "ref=$(cat CONTRACTS_VERSION)" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with: { repository: M-ultimate/multimate-contracts, ref: "${{ steps.ver.outputs.ref }}", path: contracts }
+      - name: vendored schema matches multimate-contracts
+        run: diff -u contracts/schemas/plugin-manifest.v1.json python/src/multimate_sdk/schemas/plugin-manifest.v1.json
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -e "python[test]"
+      - run: cd python && python -m pytest -q
